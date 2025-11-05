@@ -12,6 +12,8 @@ const HwGen = (() => {
   const worksheetSelectView = document.getElementById("worksheetSelectView");
   const worksheetCountSelect = document.getElementById("worksheetCount");
   const answerKeyChkbx = document.getElementById("answerKeyChkbx");
+  const maxDigitSelect = document.getElementById("maxDigitSelect");
+  const maxDigitContainer = document.getElementById("maxDigitContainer");
   const printConfigView = document.getElementById("printConfigView");
   const worksheetView = document.getElementById("worksheetView");
   const categorySelectView = document.getElementById("categorySelectView");
@@ -23,28 +25,47 @@ const HwGen = (() => {
     "selectedSet": "",
     "selectedCount": 6,
     "showAnswerKey": true,
+    "maxDigit": 9,
   };
   let screenshotInterval = null;
   let screenshotNum = 2;
   let tipScrollInterval = null;
   let tipNum = 0;
-  const genEquation = (xSize, ySize, mathSymbol) => {
-    const x = randRangeByDigits(xSize);
-    const y = randRangeByDigits(ySize);
+  const genEquation = (xSize, ySize, mathSymbol, maxDigit) => {
+    let x, y;
+    if (mathSymbol === "*" && maxDigit && maxDigit < 9) {
+      // For multiplication with max digit constraint
+      // Ensure at least one operand is <= maxDigit
+      const useMaxForFirst = Math.random() < 0.5;
+      if (useMaxForFirst) {
+        x = randRangeByDigitsWithMax(xSize, maxDigit);
+        y = randRangeByDigits(ySize);
+      } else {
+        x = randRangeByDigits(xSize);
+        y = randRangeByDigitsWithMax(ySize, maxDigit);
+      }
+    } else {
+      x = randRangeByDigits(xSize);
+      y = randRangeByDigits(ySize);
+    }
     const z = solution(x, y, mathSymbol);
     return { x, y, z };
   };
-  const generate = (xSize, ySize, mathSymbol, count, useAllPossible1Digit, myGenEq) => {
+  const generate = (xSize, ySize, mathSymbol, count, useAllPossible1Digit, myGenEq, maxDigit) => {
     let arr = [];
     if (useAllPossible1Digit) {
       SINGLE_DIGITS.map(x => SINGLE_DIGITS.map(y => arr.push({ x, y, z: solution(x, y, mathSymbol) })));
       arr.sort(() => Math.random() - 0.5); //shuffle
       arr.sort(() => Math.random() - 0.5); //shuffle
       if (count < arr.length) arr = arr.slice(0, count);
+      // Filter based on maxDigit for multiplication
+      if (mathSymbol === "*" && maxDigit && maxDigit < 9) {
+        arr = arr.filter(eq => eq.x <= maxDigit || eq.y <= maxDigit);
+      }
     }
     else {
       for (let i = 0; i < count; i++) {
-        arr.push(myGenEq ? myGenEq() : genEquation(xSize, ySize, mathSymbol));
+        arr.push(myGenEq ? myGenEq(maxDigit) : genEquation(xSize, ySize, mathSymbol, maxDigit));
       }
     }
     return arr;
@@ -119,7 +140,7 @@ const HwGen = (() => {
     worksheetList.innerHTML = `<h3>Select ${data["selectedCat"]} Worksheet</h3>` +
       hwMap[data["selectedCat"]].map((hwSet, i) => {
         const {title, xSize, ySize, mathSymbol, outputFunc, count, name, long, useAllPossible1Digit, myGenEq, myGenEqList} = hwSet;
-        const eq = myGenEq ? myGenEq() : myGenEqList ? myGenEqList()[0] : genEquation(xSize, ySize, mathSymbol);
+        const eq = myGenEq ? myGenEq(data['maxDigit']) : myGenEqList ? myGenEqList()[0] : genEquation(xSize, ySize, mathSymbol, data['maxDigit']);
         const eqStr = outputFunc(eq, -1, 0, long);
         return `${i === 0 ? '' : '<hr/>'}<div class="row">
         <div class="col-1 text-right pr-0 text-sm">
@@ -155,7 +176,7 @@ const HwGen = (() => {
     for (let i = 0; i < data['selectedCount']; i++) {
       const worksheet = worksheetOrig.cloneNode(true)
         , output = worksheet.querySelector(".output")
-        , eqList = myGenEqList ? myGenEqList() : generate(xSize, ySize, mathSymbol, count, useAllPossible1Digit, myGenEq)
+        , eqList = myGenEqList ? myGenEqList() : generate(xSize, ySize, mathSymbol, count, useAllPossible1Digit, myGenEq, data['maxDigit'])
         , titleDiv = worksheet.querySelector(".title")
         , outputStr = eqList.map((eq, i) => outputFunc(eq, i, columns, long, answerSpace)).join("")
         , emoji = randArr(emojis)
@@ -206,6 +227,16 @@ const HwGen = (() => {
     }
     data['selectedCount'] = worksheetCountSelect ? parseInt(worksheetCountSelect.value) : 1;
     data['showAnswerKey'] = answerKeyChkbx.checked ? true : false;
+    data['maxDigit'] = maxDigitSelect ? parseInt(maxDigitSelect.value) : 9;
+
+    // Show/hide maxDigit control only for Multiplication category
+    if (maxDigitContainer) {
+      const showMaxDigit = data['selectedCat'] === 'Multiplication' &&
+                          data['selectedSet'] &&
+                          hwSets[data['selectedSet']] &&
+                          hwSets[data['selectedSet']].mathSymbol === '*';
+      maxDigitContainer.style.display = showMaxDigit ? '' : 'none';
+    }
   };
   const init = () => {
     const hwSetName = getUrlParam("set");
