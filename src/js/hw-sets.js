@@ -223,9 +223,11 @@ const hwSets = {
     title: "Muliplication Visual Emoji Equations", category: "Multiplication",
     count: 16, columns: 2,
     xSize: 1, ySize: 1,
-    myGenEq: () => {
-      const x = randArr([2,3,4]);
-      const y = randArr([1,2,3,4,5]);
+    myGenEq: (maxDigit) => {
+      const xOptions = [2,3,4].filter(n => !maxDigit || maxDigit >= 9 || n <= maxDigit);
+      const yOptions = [1,2,3,4,5].filter(n => !maxDigit || maxDigit >= 9 || n <= maxDigit);
+      const x = xOptions.length > 0 ? randArr(xOptions) : randArr([2,3,4]);
+      const y = yOptions.length > 0 ? randArr(yOptions) : randArr([1,2,3,4,5]);
       const z = x * y;
       return { x, y, z };
     },
@@ -235,9 +237,28 @@ const hwSets = {
     title: "Muliplication Visual Lvl 1 Equations", category: "Multiplication",
     count: 16, columns: 2,
     xSize: 1, ySize: 1,
-    myGenEq: () => {
-      const x = randArr([2,3,4,5,6]);
-      const y = randArr([2,3,4,5,6]);
+    myGenEq: (maxDigit) => {
+      const options = [2,3,4,5,6];
+      let x, y;
+      if (maxDigit && maxDigit < 9) {
+        // Ensure at least one operand is <= maxDigit
+        const constrainedOptions = options.filter(n => n <= maxDigit);
+        if (constrainedOptions.length > 0) {
+          if (Math.random() < 0.5) {
+            x = randArr(constrainedOptions);
+            y = randArr(options);
+          } else {
+            x = randArr(options);
+            y = randArr(constrainedOptions);
+          }
+        } else {
+          x = randArr(options);
+          y = randArr(options);
+        }
+      } else {
+        x = randArr(options);
+        y = randArr(options);
+      }
       const z = x * y;
       return { x, y, z };
     },
@@ -297,9 +318,16 @@ const hwSets = {
     title: "Multiplication with 11 to 13 Equations", category: "Multiplication",
     count: 64, columns: 3,
     mathSymbol: "*",
-    myGenEq: () => {
+    myGenEq: (maxDigit) => {
       const x = randRange(11, 14);
-      const y = randNoOnes();
+      let y;
+      if (maxDigit && maxDigit < 9) {
+        // For this special case with 11-13, constrain y to be <= maxDigit
+        const validDigits = SINGLE_DIGITS.filter(d => d <= maxDigit);
+        y = validDigits.length > 0 ? randArr(validDigits) : randNoOnes();
+      } else {
+        y = randNoOnes();
+      }
       const z = x * y;
       return { x, y, z };
     },
