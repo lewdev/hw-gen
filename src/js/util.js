@@ -24,6 +24,20 @@ const solution = (x, y, mathSymbol) => {
     default: return x + y;
   }
 };
+const requiresBorrowing = (minuend, subtrahend) => {
+  const minuendStr = String(minuend);
+  const subtrahendStr = String(subtrahend);
+  const maxLen = Math.max(minuendStr.length, subtrahendStr.length);
+
+  for (let i = 0; i < maxLen; i++) {
+    const minuendDigit = parseInt(minuendStr[minuendStr.length - 1 - i] || 0);
+    const subtrahendDigit = parseInt(subtrahendStr[subtrahendStr.length - 1 - i] || 0);
+    if (minuendDigit < subtrahendDigit) {
+      return true;
+    }
+  }
+  return false;
+};
 const getUrlParam = param => {
   const paramMap = {};
   const urlArr = document.location.href.split("?");
