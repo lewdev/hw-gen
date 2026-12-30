@@ -16,6 +16,21 @@ const randRangeByDigits = digits => {
   const end = Math.pow(10, digits) - 1;
   return randRange(start, end);
 };
+const randRangeByDigitsWithMax = (digits, maxDigit) => {
+  if (digits === 1) {
+    // For single digit, return a number from 2 to maxDigit
+    const validDigits = SINGLE_DIGITS.filter(d => d <= maxDigit);
+    return validDigits.length > 0 ? randArr(validDigits) : randNoOnes();
+  }
+  if (digits < 1) {
+    const max = Math.min(digits * 10, maxDigit);
+    return randRange(1, max);
+  }
+  // For multi-digit numbers, constrain the first digit
+  const start = Math.pow(10, digits - 1);
+  const end = Math.min(Math.pow(10, digits) - 1, maxDigit * Math.pow(10, digits - 1) + Math.pow(10, digits - 1) - 1);
+  return randRange(start, end + 1);
+};
 const solution = (x, y, mathSymbol) => {
   switch (mathSymbol) {
     case "*": return x * y;
