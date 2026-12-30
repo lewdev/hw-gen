@@ -144,6 +144,7 @@ const hwSets = {
     useAllPossible1Digit: true,
     xSize: 1, ySize: 1, mathSymbol: "+",
     outputFunc: (eq, i, columns) => horizontalEqX_Y(eq, i, columns, "+"),
+    answerKey: eq => eq.y,
   },
   "addition-2-1": {
     title: "Addition 2-1-digit Equations", category: "Addition",
@@ -292,6 +293,7 @@ const hwSets = {
     useAllPossible1Digit: 1,
     mathSymbol: "*",
     outputFunc: (eq, i, columns) => horizontalEqX_Y(eq, i, columns, "&times;"),
+    answerKey: eq => eq.y,
   },
   "multiplication-11-13": {
     title: "Multiplication with 11 to 13 Equations", category: "Multiplication",
